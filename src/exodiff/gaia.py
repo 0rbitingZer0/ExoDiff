@@ -3,13 +3,13 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import datetime, timezone
-from io import StringIO
 from pathlib import Path
 
 import pandas as pd
 import requests
 
 from . import wording
+from .polite import read_table
 from .references import parse_reference
 from .screening import _num, _text
 
@@ -64,7 +64,7 @@ def fetch_gaia(ids: list[int], project_root: Path, session=None) -> dict:
             raise RuntimeError(f"Gaia archive query failed: {exc}. Nothing written.") from exc
         if not response.text.endswith("\n"):
             raise RuntimeError("Gaia archive reply does not end with a newline; possible truncated download. Nothing written.")
-        frame = pd.read_csv(StringIO(response.text))
+        frame = read_table("Gaia archive", response.text)
         if "r_med_geo" not in frame.columns:
             raise RuntimeError("Gaia archive returned an unexpected table. Nothing written.")
         parts.append(frame)

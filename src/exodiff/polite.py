@@ -1,15 +1,27 @@
 from __future__ import annotations
 
+import re
 import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO, StringIO
 
+import pandas as pd
 import requests
 
 USER_AGENT = "ExoDiff (data experiment; https://github.com/0rbitingZer0)"
 GIVE_UP_AFTER = 5
 MAX_PAGE_BYTES = 3_000_000
+
+
+def read_table(source: str, body: str | bytes, **options) -> pd.DataFrame:
+    try:
+        return pd.read_csv(StringIO(body) if isinstance(body, str) else BytesIO(body), **options)
+    except ValueError as exc:
+        text = body if isinstance(body, str) else body.decode("utf-8", errors="replace")
+        shown = " ".join(re.sub(r"(?s)<(style|script)\b.*?</\1>|<[^>]*>", " ", text[:5000]).split())[:300]
+        raise RuntimeError(f"{source} reply is not a table: {shown!r}. Nothing written.") from exc
 
 
 def _capped_text(r, cap: int) -> str:
