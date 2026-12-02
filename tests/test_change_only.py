@@ -73,6 +73,24 @@ def test_gaia_asks_only_for_new_stars(tmp_path):
     assert fetch_gaia([1, 2, 3], tmp_path, session=Archive())["unchanged"] and len(asked) == 2
 
 
+@pytest.mark.parametrize("source", ["gaia", "simbad", "eu", "composite"])
+def test_a_web_page_instead_of_a_table_is_a_source_error(tmp_path, source):
+    from exodiff.eu_catalog import fetch_eu
+    from exodiff.gaia import fetch_gaia
+    from exodiff.nasa import fetch_composite
+    from exodiff.simbad import fetch_idents
+
+    class Maintenance:
+        def get(self, *args, **kwargs):
+            return Response("<html>\n<head>\n<style>\nbody {}\np, li {}\n</style>\n</head>\n<h1>Back soon</h1>\n</html>\n")
+        post = get
+    fetch = {"gaia": lambda s: fetch_gaia([1], tmp_path, session=s), "simbad": lambda s: fetch_idents(["Gaia DR3 1"], tmp_path, session=s),
+             "eu": lambda s: fetch_eu(tmp_path, session=s), "composite": lambda s: fetch_composite(tmp_path, session=s)}[source]
+    with pytest.raises(RuntimeError, match="not a table: 'Back soon'"):
+        fetch(Maintenance())
+    assert not [p for p in tmp_path.rglob("*") if p.is_file()]
+
+
 def test_simbad_asks_every_star_each_run_and_says_unchanged_only_on_the_same_answer(tmp_path):
     import requests
     from exodiff.simbad import fetch_idents, latest_idents

@@ -5,7 +5,6 @@ import json
 import re
 from html import unescape
 from datetime import datetime, timezone
-from io import BytesIO
 from pathlib import Path
 
 import pandas as pd
@@ -14,6 +13,7 @@ import requests
 from . import wording
 from .check_a import JUPITER_IN_EARTH_MASSES, JUPITER_IN_EARTH_RADII
 from .consistency import _decimals
+from .polite import read_table
 from .public_join import normalise
 from .references import parse_reference
 from .screening import _num, _text
@@ -54,7 +54,7 @@ def fetch_eu(project_root: Path, timeout_seconds: int = 400, session=None) -> di
     body = response.content
     if not body.endswith(b"\n"):
         raise RuntimeError("exoplanet.eu response does not end with a newline; possible truncated download.")
-    frame = pd.read_csv(BytesIO(body), low_memory=False)
+    frame = read_table("exoplanet.eu", body, low_memory=False)
     missing = sorted(set(EU_REQUIRED) - set(frame.columns))
     if missing:
         raise RuntimeError("exoplanet.eu CSV schema changed; missing: " + ", ".join(missing))

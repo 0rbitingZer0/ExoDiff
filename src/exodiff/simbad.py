@@ -3,12 +3,12 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import datetime, timezone
-from io import StringIO
 from pathlib import Path
 
 import pandas as pd
 import requests
 
+from .polite import read_table
 from .screening import _text
 
 SIMBAD_TAP = "https://simbad.cds.unistra.fr/simbad/sim-tap/sync"
@@ -46,7 +46,7 @@ def fetch_idents(gaia_ids: list[str], project_root: Path, session=None) -> dict:
             raise RuntimeError(f"SIMBAD query failed: {exc}. Nothing written.") from exc
         if not r.text.endswith("\n"):
             raise RuntimeError("SIMBAD reply does not end with a newline; possible truncated download. Nothing written.")
-        frame = pd.read_csv(StringIO(r.text), dtype=str)
+        frame = read_table("SIMBAD", r.text, dtype=str)
         if not {"gaia", "ident"} <= set(frame.columns):
             raise RuntimeError("SIMBAD returned an unexpected table. Nothing written.")
         frames.append(frame)

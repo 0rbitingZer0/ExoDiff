@@ -13,6 +13,7 @@ import pandas as pd
 import requests
 
 from . import __version__
+from .polite import read_table
 
 NASA_TAP_SYNC_URL = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
 NASA_TAP_DOCS_URL = "https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html"
@@ -303,8 +304,7 @@ def fetch_composite(project_root: Path, timeout_seconds: int = 300, session=None
         raise RuntimeError(f"Composite table is {len(raw_bytes)} bytes but declared {declared}; possible truncated download.")
     if not raw_bytes.endswith(b"\n"):
         raise RuntimeError("Composite table response does not end with a newline; possible truncated download.")
-    from io import BytesIO
-    frame = pd.read_csv(BytesIO(raw_bytes))
+    frame = read_table("Composite table", raw_bytes)
     missing = sorted(set(COMPOSITE_COLUMNS) - set(frame.columns))
     if missing:
         raise RuntimeError("Composite table schema differs from what this version expects: " + ", ".join(missing))
